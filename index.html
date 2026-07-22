@@ -4,12 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VDP OBD-II — Technical Documentation</title>
+<script>
+  // Apply saved/system theme before first paint to avoid a flash of the wrong theme.
+  (function () {
+    try {
+      var stored = localStorage.getItem('vdp-theme');
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', stored || (prefersDark ? 'dark' : 'light'));
+    } catch (e) {}
+  })();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #F8F7F4;
     --surface: #FFFFFF;
+    --surface-alt: #F2F0EC;
+    --row-alt: #FAFAF8;
     --border: #E2DDD6;
     --border-strong: #C8C0B5;
     --text-primary: #1A1814;
@@ -22,12 +34,48 @@
     --highlight-light: #EAF2ED;
     --warning: #7A4F00;
     --warning-light: #FFF8E6;
+    --th-bg: #1B4F8A;
+    --th-text: #FFFFFF;
+    --cover-bg: #1B4F8A;
+    --cover-text: #FFFFFF;
+    --code-bg: #EAE5DE;
+    --shadow: rgba(26, 24, 20, 0.06);
     --font-serif: 'Source Serif 4', Georgia, serif;
     --font-sans: 'IBM Plex Sans', sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
   }
 
+  [data-theme="dark"] {
+    --bg: #14120F;
+    --surface: #1C1A16;
+    --surface-alt: #232019;
+    --row-alt: #201E1A;
+    --border: #34302A;
+    --border-strong: #4A443B;
+    --text-primary: #ECE9E3;
+    --text-secondary: #B8B2A8;
+    --text-muted: #8C867E;
+    --accent: #5B9BD6;
+    --accent-light: #17293F;
+    --accent-mid: #7FB0E0;
+    --highlight: #6CC08A;
+    --highlight-light: #16301F;
+    --warning: #D0A552;
+    --warning-light: #33290F;
+    --th-bg: #223A52;
+    --th-text: #DBE8F5;
+    --cover-bg: #13233A;
+    --cover-text: #ECE9E3;
+    --code-bg: #2A2620;
+    --shadow: rgba(0, 0, 0, 0.4);
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body, .sidebar, .cover, .diagram-card, .diagram-card-header, .diagram-card-type,
+  table, th, td, .callout, .nav-item, .toc-item, .section-header, .theme-toggle {
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
 
   body {
     background: var(--bg);
@@ -111,8 +159,8 @@
 
   /* COVER PAGE */
   .cover {
-    background: var(--accent);
-    color: white;
+    background: var(--cover-bg);
+    color: var(--cover-text);
     padding: 80px 80px 64px;
     position: relative;
     overflow: hidden;
@@ -242,7 +290,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 14px 20px;
-    background: #F2F0EC;
+    background: var(--surface-alt);
     border-bottom: 1px solid var(--border);
   }
 
@@ -292,8 +340,8 @@
   }
 
   th {
-    background: var(--accent);
-    color: white;
+    background: var(--th-bg);
+    color: var(--th-text);
     font-weight: 500;
     font-size: 11px;
     letter-spacing: 0.05em;
@@ -308,12 +356,12 @@
     vertical-align: top;
   }
 
-  tr:nth-child(even) td { background: #FAFAF8; }
+  tr:nth-child(even) td { background: var(--row-alt); }
 
   td code {
     font-family: var(--font-mono);
     font-size: 11.5px;
-    background: var(--border);
+    background: var(--code-bg);
     padding: 1px 5px;
     border-radius: 2px;
   }
@@ -393,6 +441,54 @@
     background: rgba(0,0,0,0.4);
     z-index: 90;
   }
+
+  /* THEME TOGGLE */
+  .theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 200;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+
+  .theme-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    transform: rotate(15deg);
+  }
+
+  .theme-toggle svg { width: 20px; height: 20px; display: block; }
+  .theme-toggle .icon-sun { display: none; }
+  .theme-toggle .icon-moon { display: block; }
+  [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+  /* POLISH */
+  html { scroll-behavior: smooth; }
+
+  .diagram-card {
+    box-shadow: 0 1px 3px var(--shadow);
+    transition: box-shadow 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
+  }
+  .diagram-card:hover { box-shadow: 0 6px 24px var(--shadow); }
+
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection { background: var(--accent-light); color: var(--text-primary); }
 
   /* MOBILE RESPONSIVE */
   @media (max-width: 768px) {
@@ -539,6 +635,12 @@
 <button class="mobile-nav-toggle" aria-label="Toggle navigation">&#9776;</button>
 <div class="sidebar-overlay"></div>
 
+<!-- THEME TOGGLE -->
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle dark / light mode" title="Toggle dark / light mode">
+  <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+  <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+</button>
+
 <!-- SIDEBAR -->
 <nav class="sidebar">
   <div class="sidebar-brand">
@@ -556,7 +658,10 @@
   <a class="nav-item" href="#s3"><span class="num">03</span> Level 1 DFD</a>
   <a class="nav-item" href="#s4"><span class="num">04</span> Level 2 DFD — OBD-II</a>
   <div class="nav-section">Data Model</div>
-  <a class="nav-item" href="#s5"><span class="num">05</span> Entity Relationship Diagram</a>
+  <a class="nav-item" href="#s5"><span class="num">05</span> Data Model &amp; Relationships</a>
+  <a class="nav-item" href="#s5a"><span class="num">05.1</span> ERD — User &amp; Access</a>
+  <a class="nav-item" href="#s5b"><span class="num">05.2</span> ERD — Monitoring</a>
+  <a class="nav-item" href="#s5c"><span class="num">05.3</span> ERD — OBD-II</a>
   <div class="nav-section">Sequence Diagrams</div>
   <a class="nav-item" href="#s6"><span class="num">06</span> OBD-II Connection & Poll</a>
   <a class="nav-item" href="#s7"><span class="num">07</span> AI Diagnostics Chat</a>
@@ -565,11 +670,14 @@
   <a class="nav-item" href="#s9"><span class="num">09</span> Arduino Data Processing</a>
   <a class="nav-item" href="#s10"><span class="num">10</span> VIN Decode & Registration</a>
   <div class="nav-section">Use Case</div>
-  <a class="nav-item" href="#s11"><span class="num">11</span> Use Case Diagram</a>
+  <a class="nav-item" href="#s11"><span class="num">11</span> Use Case — Administrator</a>
+  <a class="nav-item" href="#s11b"><span class="num">11.1</span> Use Case — Standard User</a>
   <div class="nav-section">Flowcharts</div>
   <a class="nav-item" href="#s14"><span class="num">14</span> OBD-II Polling Cycle</a>
+  <a class="nav-item" href="#s14b"><span class="num">14.1</span> PID Micro-Cycle &amp; Ref</a>
   <a class="nav-item" href="#s15"><span class="num">15</span> DTC Read/Clear Process</a>
   <a class="nav-item" href="#s16"><span class="num">16</span> Sensor Data Pipeline</a>
+  <a class="nav-item" href="#s16b"><span class="num">16.1</span> Threshold Classification</a>
 </nav>
 
 <!-- MAIN -->
@@ -583,8 +691,8 @@
     <div class="cover-meta">
       <div class="cover-meta-item"><label>Classification</label><span>Technical Reference</span></div>
       <div class="cover-meta-item"><label>Platform</label><span>Multi-platform (.NET)</span></div>
-      <div class="cover-meta-item"><label>Database</label><span>SQL Server — VDPDB (13 Tables)</span></div>
-      <div class="cover-meta-item"><label>Diagrams</label><span>16 Mermaid Diagrams</span></div>
+      <div class="cover-meta-item"><label>Database</label><span>SQL Server — VDPDB (16 Tables)</span></div>
+      <div class="cover-meta-item"><label>Diagrams</label><span>22 Mermaid Diagrams</span></div>
     </div>
   </div>
 
@@ -603,18 +711,24 @@
         <a href="#s2" class="toc-item"><span class="toc-num">02</span> Level 0 DFD — Context Diagram</a>
         <a href="#s3" class="toc-item"><span class="toc-num">03</span> Level 1 DFD — Major Processes</a>
         <a href="#s4" class="toc-item"><span class="toc-num">04</span> Level 2 DFD — OBD-II Acquisition</a>
-        <a href="#s5" class="toc-item"><span class="toc-num">05</span> Entity Relationship Diagram</a>
+        <a href="#s5" class="toc-item"><span class="toc-num">05</span> Data Model &amp; Relationship Types</a>
+        <a href="#s5a" class="toc-item"><span class="toc-num">05.1</span> ERD — User &amp; Access Control</a>
+        <a href="#s5b" class="toc-item"><span class="toc-num">05.2</span> ERD — Environmental Monitoring</a>
+        <a href="#s5c" class="toc-item"><span class="toc-num">05.3</span> ERD — OBD-II Diagnostics</a>
         <a href="#s6" class="toc-item"><span class="toc-num">06</span> Sequence — OBD-II Connection</a>
         <a href="#s7" class="toc-item"><span class="toc-num">07</span> Sequence — AI Diagnostics Chat</a>
         <a href="#s8" class="toc-item"><span class="toc-num">08</span> Sequence — Login / IP Protection</a>
         <a href="#s9" class="toc-item"><span class="toc-num">09</span> Activity — Arduino Processing</a>
         <a href="#s10" class="toc-item"><span class="toc-num">10</span> Activity — VIN Decode</a>
-        <a href="#s11" class="toc-item"><span class="toc-num">11</span> Use Case Diagram</a>
+        <a href="#s11" class="toc-item"><span class="toc-num">11</span> Use Case — Administrator</a>
+        <a href="#s11b" class="toc-item"><span class="toc-num">11.1</span> Use Case — Standard User</a>
         <a href="#s12" class="toc-item"><span class="toc-num">12</span> Component Diagram</a>
         <a href="#s13" class="toc-item"><span class="toc-num">13</span> Deployment Diagram</a>
         <a href="#s14" class="toc-item"><span class="toc-num">14</span> Flowchart — OBD-II Polling</a>
+        <a href="#s14b" class="toc-item"><span class="toc-num">14.1</span> OBD-II PID Reference</a>
         <a href="#s15" class="toc-item"><span class="toc-num">15</span> Flowchart — DTC Read/Clear</a>
         <a href="#s16" class="toc-item"><span class="toc-num">16</span> Flowchart — Sensor Pipeline</a>
+        <a href="#s16b" class="toc-item"><span class="toc-num">16.1</span> Threshold Classification</a>
       </div>
 
       <table>
@@ -646,54 +760,70 @@
         </div>
         <div class="diagram-body">
           <div class="mermaid">
-graph TB
-    subgraph HW["Hardware Layer"]
-        ARD["Arduino Sensor Node\n(CO / GAS / AIR / Noise)"]
-        ELM["ELM327 OBD-II Adapter\n(Bluetooth / Serial)"]
-        VEH["Vehicle ECU\n(OBD-II Port)"]
+flowchart TB
+    subgraph HW["1 · Hardware Layer"]
+        direction LR
+        VEH["Vehicle ECU<br/>OBD-II Port"]
+        ELM["ELM327 Adapter<br/>Bluetooth / Serial"]
+        ARD["Arduino Sensor Node<br/>CO / GAS / AIR / Noise"]
     end
 
-    subgraph DESKTOP["Desktop Layer — .NET Framework"]
-        WIN["VDP.WinFormUI\nHardware Connector\n(3 Modes: Arduino / OBD-II / Simulation)"]
-        DSIM["VDP.OBDSimulator\nDesktop TCP Server\n(60+ PH Vehicles)"]
+    subgraph DESKTOP["2 · Desktop Layer — .NET Framework"]
+        direction LR
+        WIN["VDP.WinFormUI<br/>Hardware Connector<br/>3 modes: Arduino / OBD-II / Sim"]
+        DSIM["VDP.OBDSimulator<br/>TCP Server · 60+ PH vehicles"]
     end
 
-    subgraph SERVER["Server Layer — IIS / ASP.NET"]
-        direction TB
-        WEBUI["VDP.WebUI\nASP.NET MVC 5\nWeb Dashboard"]
-        WEBAPI["VDP.WebAPI\nASP.NET Web API 2\nREST Endpoints"]
-        BL["VDP.BL\nBusiness Logic\nEntity Framework 6"]
-        COMMON["VDP.Common\nUtilities — Crypto, Logging, Email"]
-        SESSION["VDP.WebSession\nFormsAuth Session"]
+    subgraph SERVER["3 · Server Layer — IIS / ASP.NET"]
+        direction LR
+        WEBUI["VDP.WebUI<br/>ASP.NET MVC 5 · SignalR"]
+        WEBAPI["VDP.WebAPI<br/>Web API 2"]
+        BL["VDP.BL<br/>Business Logic · EF6"]
+        SESSION["VDP.WebSession<br/>FormsAuth"]
+        COMMON["VDP.Common<br/>Crypto · Log · Email"]
     end
 
-    subgraph DATA["Data Layer"]
-        DB[("SQL Server\nVDPDB\n13 Tables")]
+    subgraph DATA["4 · Data Layer"]
+        DB[("SQL Server · VDPDB")]
     end
 
-    subgraph AI["AI Layer — Local"]
-        LLM["CodeProject.AI\nLlamaChat Module\nlocalhost:32168"]
+    subgraph SVCS["Local AI &amp; External APIs"]
+        direction LR
+        LLM["CodeProject.AI<br/>LlamaChat · :32168"]
+        NHTSA["NHTSA VIN API"]
+        WIKI["Wikipedia Images"]
     end
 
-    subgraph EXT["External APIs"]
-        NHTSA["NHTSA VIN API\nvpic.nhtsa.dot.gov"]
-        WIKI["Wikipedia\nCar Images"]
-    end
+    CLIENT["Browser Client<br/>Dashboard · Charts · Maps"]
 
-    ELM -->|"Serial / Bluetooth"| VEH
-    ARD -->|"Serial COM Port"| WIN
-    ELM -->|"Serial COM Port"| WIN
-    DSIM -->|"TCP Socket\nport 35000"| WIN
+    VEH --> ELM
+    ARD -->|Serial COM| WIN
+    ELM -->|Serial / BT| WIN
+    DSIM -->|TCP :35000| WIN
 
-    WIN -->|"Entity Framework 6\nActive Record"| BL
-    BL --> DB
+    WIN -->|EF6 Active Record| BL
+    WIN -->|REST| NHTSA
+    WIN -->|REST| WIKI
+
     WEBUI --> BL
     WEBAPI --> BL
-    WEBUI --> SESSION
-    WEBUI -->|"HTTP POST\nStreaming Poll"| LLM
-    WIN -->|"NHTSA REST API"| NHTSA
-    WIN -->|"Wikipedia API"| WIKI
-    WEBUI -->|"SignalR\nReal-time Push"| BROWSER["Browser Client"]
+    WEBUI -->|auth| SESSION
+    BL -.->|utilities| COMMON
+    BL --> DB
+    WEBUI -->|HTTP stream| LLM
+
+    CLIENT -->|HTTPS / WebSocket| WEBUI
+
+    classDef hw fill:#EAF2ED,stroke:#2D5A3D,color:#1A1814;
+    classDef desk fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    classDef srv fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef data fill:#F2F0EC,stroke:#5C5650,color:#1A1814;
+    classDef ext fill:#FFFFFF,stroke:#8C867E,color:#1A1814;
+    class VEH,ELM,ARD hw;
+    class WIN,DSIM desk;
+    class WEBUI,WEBAPI,BL,SESSION,COMMON srv;
+    class DB data;
+    class LLM,NHTSA,WIKI,CLIENT ext;
           </div>
         </div>
         <div class="diagram-caption">Figure 1 — End-to-end system architecture spanning hardware sensors, desktop connectors, server-side MVC/API, SQL Server data layer, and local AI inference.</div>
@@ -715,26 +845,31 @@ graph TB
         <div class="diagram-body">
           <div class="mermaid">
 flowchart LR
+    ARD(["Arduino<br/>Sensor Hardware"])
+    ELM(["ELM327<br/>OBD-II Adapter"])
+    DSIM(["Desktop OBD<br/>Simulator"])
+    NHTSA(["NHTSA<br/>VIN API"])
+    AI(["CodeProject.AI<br/>Local LLM"])
     ADMIN(["Administrator"])
     USER(["System User"])
-    ARD(["Arduino\nSensor Hardware"])
-    ELM(["ELM327\nOBD-II Adapter"])
-    DSIM(["Desktop OBD\nSimulator"])
-    NHTSA(["NHTSA\nVIN API"])
-    AI(["CodeProject.AI\nLocal LLM"])
 
-    SYS["VDP OBD-II\nSystem"]
+    SYS["VDP OBD-II<br/>System"]
 
-    ARD -->|"Raw sensor data\n(CO, GAS, AIR, Noise)"| SYS
-    ELM -->|"OBD-II PID responses\n& DTC codes"| SYS
-    DSIM -->|"Simulated ELM327\nTCP responses"| SYS
-    NHTSA -->|"Decoded vehicle info\n(Make, Model, Year)"| SYS
-    AI -->|"Diagnostic analysis\nstreaming response"| SYS
+    ARD -->|"raw sensor data"| SYS
+    ELM -->|"PID responses &amp; DTCs"| SYS
+    DSIM -->|"simulated TCP responses"| SYS
+    NHTSA -->|"decoded vehicle info"| SYS
+    AI -->|"diagnostic analysis"| SYS
 
-    SYS -->|"Sensor readings\nalerts, dashboards"| USER
-    SYS -->|"Admin panels\nuser management"| ADMIN
+    SYS -->|"readings, alerts, dashboards"| USER
+    SYS -->|"admin panels, user mgmt"| ADMIN
     SYS -->|"VIN decode request"| NHTSA
-    SYS -->|"Diagnostics query\n+ context data"| AI
+    SYS -->|"diagnostics query + context"| AI
+
+    classDef actor fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef system fill:#EAF2ED,stroke:#2D5A3D,color:#1A1814;
+    class ARD,ELM,DSIM,NHTSA,AI,ADMIN,USER actor;
+    class SYS system;
           </div>
         </div>
         <div class="diagram-caption">Figure 2 — Level 0 DFD showing all external entities and their data exchanges with the VDP OBD-II system boundary.</div>
@@ -758,47 +893,68 @@ flowchart LR
 flowchart TB
     ADMIN(["Administrator"])
     USER(["User"])
+
+    subgraph AUTH["P1 · Authentication &amp; Authorization"]
+        P1["Validate credentials<br/>Issue token &amp; role"]
+        DS1[("Users &amp; Sessions")]
+    end
+
+    subgraph MON["P2 · Environmental Monitoring"]
+        P2["Ingest &amp; classify<br/>sensor readings"]
+        DS2[("VDP Devices &amp; Readings")]
+    end
+
+    subgraph OBDD["P3 · OBD-II Diagnostics"]
+        P3["Acquire, parse<br/>&amp; store vehicle data"]
+        DS3[("OBD Vehicles &amp; Readings")]
+        DS4[("DTC Records")]
+    end
+
+    subgraph AIP["P4 · AI Analysis"]
+        P4["Assemble context<br/>&amp; query LLM"]
+    end
+
+    subgraph MGMT["P5 · Device &amp; User Management"]
+        P5["CRUD devices<br/>&amp; users"]
+    end
+
     ARD(["Arduino Sensors"])
     ELM(["ELM327 / Simulator"])
     NHTSA(["NHTSA API"])
-    Cpai(["CodeProject.AI"])
+    CPAI(["CodeProject.AI"])
 
-    P1["P1\nAuthentication\n& Authorization"]
-    P2["P2\nEnvironmental\nSensor Monitoring"]
-    P3["P3\nOBD-II Vehicle\nDiagnostics"]
-    P4["P4\nAI Diagnostic\nAnalysis"]
-    P5["P5\nDevice &\nUser Management"]
+    P1 --- DS1
+    P2 --- DS2
+    P3 --- DS3
+    P3 --- DS4
 
-    DS1[("DS1\nUsers &\nSessions")]
-    DS2[("DS2\nVDP Devices\n& Readings")]
-    DS3[("DS3\nOBD Vehicles\n& Readings")]
-    DS4[("DS4\nDTC Records")]
+    USER -->|credentials| P1
+    ADMIN -->|credentials| P1
+    P1 -->|token, role| USER
 
-    USER -->|"Credentials"| P1
-    ADMIN -->|"Admin credentials"| P1
-    P1 <-->|"Read / write\nuser & session data"| DS1
-    P1 -->|"Auth token, role"| USER
-    P1 -->|"Auth token, role"| ADMIN
+    ARD -->|serial data| P2
+    P2 -->|readings, alerts| USER
 
-    ARD -->|"Serial raw data"| P2
-    P2 <-->|"Store / retrieve\nreadings & devices"| DS2
-    P2 -->|"Live readings,\nalerts, charts"| USER
+    ELM -->|PID / DTC| P3
+    NHTSA -->|VIN decode| P3
+    P3 -->|dashboard, DTCs| USER
 
-    ELM -->|"PID / DTC responses"| P3
-    NHTSA -->|"VIN decode data"| P3
-    P3 <-->|"Store / retrieve\nvehicle data"| DS3
-    P3 <-->|"Store / clear DTCs"| DS4
-    P3 -->|"Vehicle dashboard,\nreadings, DTCs"| USER
+    DS2 -->|sensor context| P4
+    DS3 -->|OBD context| P4
+    P4 -->|query| CPAI
+    CPAI -->|response| P4
+    P4 -->|analysis report| USER
 
-    DS2 -->|"Sensor context"| P4
-    DS3 -->|"OBD context"| P4
-    P4 <-->|"Query / response"| Cpai
-    P4 -->|"AI analysis report"| USER
+    ADMIN -->|manage| P5
+    P5 -->|updates| DS2
+    P5 -->|updates| DS1
 
-    ADMIN -->|"Device/user CRUD"| P5
-    P5 <-->|"Update devices"| DS2
-    P5 <-->|"Update users"| DS1
-    P5 -->|"Management dashboard"| ADMIN
+    classDef actor fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef store fill:#F2F0EC,stroke:#5C5650,color:#1A1814;
+    classDef proc fill:#EAF2ED,stroke:#2D5A3D,color:#1A1814;
+    class ADMIN,USER,ARD,ELM,NHTSA,CPAI actor;
+    class DS1,DS2,DS3,DS4 store;
+    class P1,P2,P3,P4,P5 proc;
           </div>
         </div>
         <div class="diagram-caption">Figure 3 — Level 1 DFD showing five major processes: Authentication (P1), Environmental Monitoring (P2), OBD Diagnostics (P3), AI Analysis (P4), and Device Management (P5).</div>
@@ -825,182 +981,295 @@ flowchart TB
     WIKI(["Wikipedia API"])
     USER(["User"])
 
-    P31["P3.1\nELM327 Initialization\n(ATZ, ATE0, ATSP0...)"]
-    P32["P3.2\nVIN Retrieval\n(Mode 09 PID 02)"]
-    P33["P3.3\nVehicle Registration\n& VIN Decode"]
-    P34["P3.4\nPID Polling\n(17 PIDs every 2s)"]
-    P35["P3.5\nResponse Parsing\n& Conversion"]
-    P36["P3.6\nDTC Read / Clear\n(Mode 03/07/0A/04)"]
-    P37["P3.7\nData Persistence\n& Web Sync"]
+    P31["P3.1 · ELM327 Init<br/>ATZ, ATE0, ATSP0..."]
+    P32["P3.2 · VIN Retrieval<br/>Mode 09 PID 02"]
+    P33["P3.3 · Vehicle Registration<br/>&amp; VIN Decode"]
+    P34["P3.4 · PID Polling<br/>17 PIDs every 2s"]
+    P35["P3.5 · Response Parsing<br/>&amp; Conversion"]
+    P36["P3.6 · DTC Read / Clear<br/>Mode 03 / 07 / 0A / 04"]
+    P37["P3.7 · Persistence<br/>&amp; Web Sync"]
 
     DS31[("OBDVehicles")]
     DS32[("OBDParsedReadings")]
     DS33[("OBDRawReadings")]
     DS34[("OBDDTCs")]
 
-    ELM -->|"AT command ACK"| P31
-    P31 -->|"Init complete"| P32
-    P32 -->|"Raw VIN string"| P33
-    NHTSA -->|"Decoded vehicle metadata"| P33
-    WIKI -->|"Car image URL"| P33
-    P33 <-->|"Register / lookup vehicle"| DS31
-    P33 -->|"Vehicle registered"| P34
+    ELM -->|AT ACK| P31
+    P31 -->|init complete| P32
+    P32 -->|raw VIN| P33
+    NHTSA -->|vehicle metadata| P33
+    WIKI -->|car image URL| P33
+    P33 -->|register / update| DS31
+    P33 -->|vehicle ready| P34
 
-    ELM -->|"PID hex responses"| P34
-    P34 -->|"Raw command / response"| DS33
-    P34 -->|"Raw bytes"| P35
-    P35 -->|"Parsed metric values"| DS32
-    P35 -->|"Parsed readings"| P37
+    ELM -->|PID hex| P34
+    P34 -->|raw command / response| DS33
+    P34 -->|raw bytes| P35
+    P35 -->|parsed metrics| DS32
+    P35 -->|parsed readings| P37
 
-    ELM -->|"DTC hex frames"| P36
-    P36 <-->|"Store / clear DTC records"| DS34
-    P36 -->|"DTC results"| P37
+    ELM -->|DTC frames| P36
+    P36 -->|store / update| DS34
+    P36 -->|DTC results| P37
 
-    P37 -->|"Live dashboard,\ncharts, alerts"| USER
+    P37 -->|dashboard, charts, alerts| USER
+
+    classDef actor fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef store fill:#F2F0EC,stroke:#5C5650,color:#1A1814;
+    classDef proc fill:#EAF2ED,stroke:#2D5A3D,color:#1A1814;
+    class ELM,NHTSA,WIKI,USER actor;
+    class DS31,DS32,DS33,DS34 store;
+    class P31,P32,P33,P34,P35,P36,P37 proc;
           </div>
         </div>
         <div class="diagram-caption">Figure 4 — Level 2 DFD detailing OBD-II acquisition sub-processes from ELM327 initialization through PID polling, response parsing, DTC handling, and web synchronization.</div>
       </div>
     </div>
 
-    <!-- DIAGRAM 5 -->
+    <!-- DIAGRAM 5 — DATA MODEL OVERVIEW + RELATIONSHIP TYPES -->
     <div id="s5" class="section">
       <div class="section-header">
         <span class="section-num">05</span>
-        <span class="section-title">Entity Relationship Diagram</span>
+        <span class="section-title">Data Model &amp; Relationship Types</span>
       </div>
-      <p class="section-desc">Complete ERD for the VDPDB SQL Server database covering all 13 tables across the User/Auth, Environmental Sensor, and OBD-II Vehicle domains.</p>
+      <p class="section-desc">The VDPDB schema is organised into three domains — User / Access Control, Environmental Monitoring, and OBD-II Diagnostics. Rather than one crowded chart, the ERD is presented as a relationship-type overview (below) followed by three focused domain diagrams (5.1–5.3). The model deliberately exercises all three cardinalities: one-to-one, one-to-many, and many-to-many.</p>
+
+      <div class="callout callout-info">
+        <strong>Reading the Crow's-Foot Notation</strong>
+        Each relationship end states its cardinality: <code>||</code> = exactly one, <code>o{</code> = zero-or-many, <code>|{</code> = one-or-many. So <code>||--||</code> is <b>one-to-one (1:1)</b>, <code>||--o{</code> is <b>one-to-many (1:M)</b>, and two "many" ends — physically resolved through a junction table — form a <b>many-to-many (M:N)</b>.
+      </div>
+
       <div class="diagram-card">
         <div class="diagram-card-header">
-          <span class="diagram-card-title">ERD — VDPDB (13 Tables)</span>
+          <span class="diagram-card-title">Relationship-Type Overview — 1:1, 1:M &amp; M:N</span>
           <span class="diagram-card-type">erDiagram</span>
         </div>
         <div class="diagram-body">
           <div class="mermaid">
 erDiagram
+    Users ||--|| UserCredential : "1:1 secured by"
+    UserRoles ||--o{ Users : "1:M classifies"
+    OBDVehicles ||--o{ OBDParsedReadings : "1:M records"
+    Users }o--o{ VDPDevices : "M:N monitors"
+    OBDVehicles }o--o{ DTCLibrary : "M:N flagged with"
+          </div>
+        </div>
+        <div class="diagram-caption">Figure 5 — Conceptual overview. One representative relationship of each cardinality is shown; the junction tables (UserDeviceAssignments, OBDDTCs) that physically resolve the two many-to-many relationships appear in the domain diagrams below.</div>
+      </div>
+
+      <table>
+        <thead><tr><th>Relationship</th><th>Type</th><th>Notation</th><th>How it is implemented</th></tr></thead>
+        <tbody>
+          <tr><td>Users → UserCredential</td><td><b>1 : 1</b></td><td><code>||--||</code></td><td>UserCredential.UserId is a unique FK — one user, one secret record</td></tr>
+          <tr><td>UserRoles → Users</td><td>1 : M</td><td><code>||--o{</code></td><td>FK Users.UserRoleId</td></tr>
+          <tr><td>Users → UserSessions</td><td>1 : M</td><td><code>||--o{</code></td><td>FK UserSessions.UserId</td></tr>
+          <tr><td>IPAddresses → InvalidLoginAttempts</td><td>1 : M</td><td><code>||--o{</code></td><td>FK InvalidLoginAttempts.IPAddressId</td></tr>
+          <tr><td>VDPDevices → VDPParsedReadings / VDPRawReadings</td><td>1 : M</td><td><code>||--o{</code></td><td>Linked by DeviceName / ReceiverName</td></tr>
+          <tr><td>OBDVehicles → OBDParsedReadings / RawReadings / DTCs</td><td>1 : M</td><td><code>||--o{</code></td><td>FK OBDVehicleId</td></tr>
+          <tr><td>Users ↔ VDPDevices</td><td><b>M : N</b></td><td><code>}o--o{</code></td><td>Junction <code>UserDeviceAssignments</code> — who may monitor which devices</td></tr>
+          <tr><td>OBDVehicles ↔ DTCLibrary</td><td><b>M : N</b></td><td><code>}o--o{</code></td><td>Junction <code>OBDDTCs</code> — one code affects many vehicles; a vehicle raises many codes</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-success">
+        <strong>Design Note — Why the Schema Is Normalised This Way</strong>
+        Three structures make the model reflect real diagnostic workflows rather than flat logging: (1) <b>UserCredential</b> isolates authentication secrets from profile data (1:1); (2) <b>UserDeviceAssignments</b> lets many operators share responsibility for many sensor devices (M:N); (3) <b>DTCLibrary</b> promotes the standard OBD-II fault codes into a shared catalogue so each code is defined once and reused by every vehicle that reports it (M:N, resolved by OBDDTCs).
+      </div>
+    </div>
+
+    <!-- DIAGRAM 5.1 — USER / AUTH / ACCESS ERD -->
+    <div id="s5a" class="section">
+      <div class="section-header">
+        <span class="section-num">05.1</span>
+        <span class="section-title">ERD — User, Authentication &amp; Access Control</span>
+      </div>
+      <p class="section-desc">The security domain. Note the <b>1:1</b> between Users and UserCredential, and the <b>M:N</b> between Users and VDPDevices resolved by the UserDeviceAssignments junction table.</p>
+      <div class="diagram-card">
+        <div class="diagram-card-header">
+          <span class="diagram-card-title">User &amp; Access Control Domain</span>
+          <span class="diagram-card-type">erDiagram</span>
+        </div>
+        <div class="diagram-body">
+          <div class="mermaid">
+erDiagram
+    UserRoles ||--o{ Users : "classifies"
+    Users ||--|| UserCredential : "secured by"
+    Users ||--o{ UserSessions : "opens"
+    IPAddresses ||--o{ InvalidLoginAttempts : "records"
+    Users ||--o{ UserDeviceAssignments : "is granted"
+    VDPDevices ||--o{ UserDeviceAssignments : "is assigned in"
+
     UserRoles {
         int UserRoleId PK
         string UserRoleName
-        datetime CreatedDate
-        datetime UpdatedDate
+        bool IsDeleted
     }
     Users {
         int UserId PK
+        int UserRoleId FK
         string Username
-        string Password
         string FirstName
         string LastName
-        int UserRoleId FK
-        string MobileNo
         string Email
-        string ProfileImage
+        bool IsDeleted
+    }
+    UserCredential {
+        int UserCredentialId PK
+        int UserId FK "unique, 1:1"
+        string PasswordHash
         guid ResetPasswordGuid
-        datetime ResetPasswordExpiry
-        bool IsActive
-        datetime CreatedDate
+        datetime ResetPasswordDate
+        int FailedAttemptCount
+    }
+    UserSessions {
+        int UserSessionId PK
+        int UserId FK
+        string SessionId
+        string IPAddress
+        string DeviceInfo
+        bool IsLoggedIn
     }
     IPAddresses {
         int IPAddressId PK
         string Address
         bool IsBlock
-        datetime CreatedDate
     }
     InvalidLoginAttempts {
         int InvalidLoginAttemptId PK
         int IPAddressId FK
         datetime LoggedInDate
     }
-    UserSessions {
-        int UserSessionId PK
+    UserDeviceAssignments {
+        int UserDeviceAssignmentId PK
         int UserId FK
-        string IPAddress
-        string SessionId
-        string DeviceInfo
-        datetime LoginDate
-        bool IsLoggedIn
+        int VDPDeviceId FK
+        string AccessLevel
+        datetime AssignedDateTime
+    }
+    VDPDevices {
+        int VDPDeviceId PK
+        string DeviceName
+        string LocationName
     }
     SMSVerificationCodes {
         int SMSVerificationCodeId PK
         string MobileNo
-        string VerificationCode
         string Email
-        datetime CreatedDate
+        string VerificationCode
+    }
+          </div>
+        </div>
+        <div class="diagram-caption">Figure 5.1 — Security domain. UserDeviceAssignments is the associative entity that resolves the Users ↔ VDPDevices many-to-many relationship. SMSVerificationCodes is a standalone store matched by MobileNo / Email during password reset (no hard FK).</div>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 5.2 — ENVIRONMENTAL MONITORING ERD -->
+    <div id="s5b" class="section">
+      <div class="section-header">
+        <span class="section-num">05.2</span>
+        <span class="section-title">ERD — Environmental Monitoring</span>
+      </div>
+      <p class="section-desc">The sensor domain. Each device streams two 1:M reading tables, while the UserDeviceAssignments junction (shared with 5.1) realises the M:N link that lets multiple users watch multiple devices.</p>
+      <div class="diagram-card">
+        <div class="diagram-card-header">
+          <span class="diagram-card-title">Environmental Monitoring Domain</span>
+          <span class="diagram-card-type">erDiagram</span>
+        </div>
+        <div class="diagram-body">
+          <div class="mermaid">
+erDiagram
+    Users ||--o{ UserDeviceAssignments : "is granted"
+    VDPDevices ||--o{ UserDeviceAssignments : "is assigned in"
+    VDPDevices ||--o{ VDPParsedReadings : "generates"
+    VDPDevices ||--o{ VDPRawReadings : "streams"
+
+    Users {
+        int UserId PK
+        string Username
+    }
+    UserDeviceAssignments {
+        int UserDeviceAssignmentId PK
+        int UserId FK
+        int VDPDeviceId FK
+        string AccessLevel
+        datetime AssignedDateTime
     }
     VDPDevices {
         int VDPDeviceId PK
         string DeviceName
         string LocationName
         string PortNumber
-        int BaudRate
-        double COWarningLimit
-        double CODangerLimit
-        double GasWarningLimit
-        double GasDangerLimit
-        double AirWarningLimit
-        double AirDangerLimit
-        double Latitude
-        double Longitude
+        float COWarningLimit
+        float CODangerLimit
+        float GasWarningLimit
+        float GasDangerLimit
+        float AirWarningLimit
+        float AirDangerLimit
         bool IsDeviceActive
-        datetime LastReceivedMessageDateTime
-    }
-    VDPRawReadings {
-        int VDPRawReadingId PK
-        string DataLine
-        string ReceiverName
-        datetime CreatedDateTime
     }
     VDPParsedReadings {
         int VDPParsedReadingId PK
-        string DeviceName
-        double CO
-        double GAS
-        double AIR
+        string DeviceName FK
+        float CO
+        float GAS
+        float AIR
         int NoiseLevel
-        string NoiseState
-        bool NoiseDetected
-        bool CODigitalOut
-        bool GasDigitalOut
-        bool AirDigitalOut
         string COStatus
         string GasStatus
         string AirStatus
-        string ReceiverName
         datetime CreatedDateTime
     }
+    VDPRawReadings {
+        int VDPRawReadingId PK
+        string ReceiverName FK
+        string DataLine
+        datetime CreatedDateTime
+    }
+          </div>
+        </div>
+        <div class="diagram-caption">Figure 5.2 — Monitoring domain. VDPParsedReadings and VDPRawReadings are associated to VDPDevices by the DeviceName / ReceiverName value written by the WinForms connector.</div>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 5.3 — OBD-II DIAGNOSTICS ERD -->
+    <div id="s5c" class="section">
+      <div class="section-header">
+        <span class="section-num">05.3</span>
+        <span class="section-title">ERD — OBD-II Vehicle Diagnostics</span>
+      </div>
+      <p class="section-desc">The vehicle domain. OBDVehicles owns three 1:M reading tables. The <b>M:N</b> between OBDVehicles and the DTCLibrary catalogue is resolved by OBDDTCs, which also carries occurrence data (type, cleared flag, timestamps).</p>
+      <div class="diagram-card">
+        <div class="diagram-card-header">
+          <span class="diagram-card-title">OBD-II Diagnostics Domain</span>
+          <span class="diagram-card-type">erDiagram</span>
+        </div>
+        <div class="diagram-body">
+          <div class="mermaid">
+erDiagram
+    OBDVehicles ||--o{ OBDParsedReadings : "records"
+    OBDVehicles ||--o{ OBDRawReadings : "logs"
+    OBDVehicles ||--o{ OBDDTCs : "raises"
+    DTCLibrary ||--o{ OBDDTCs : "defines"
+
     OBDVehicles {
         int OBDVehicleId PK
         string VIN
         string Make
         string Model
-        int Year
-        string BodyType
-        string EngineSize
+        string Year
         string FuelType
-        string DriveType
-        string Transmission
-        string PlantCountry
         string PlateNumber
-        string Color
         string OwnerName
     }
     OBDParsedReadings {
         int OBDParsedReadingId PK
         int OBDVehicleId FK
-        double RPM
-        double Speed
-        double EngineLoad
-        double CoolantTemp
-        double IntakeAirTemp
-        double ThrottlePosition
-        double MAPSensor
-        double MAFSensor
-        double ShortTermFuelTrim
-        double LongTermFuelTrim
-        double TimingAdvance
-        double BatteryVoltage
-        double O2Voltage
-        string FuelSystemStatus
-        string MonitorStatus
+        int RPM
+        int Speed
+        float EngineLoad
+        int CoolantTemp
+        float ThrottlePosition
+        float BatteryVoltage
         datetime CreatedDateTime
     }
     OBDRawReadings {
@@ -1008,28 +1277,27 @@ erDiagram
         int OBDVehicleId FK
         string Command
         string Response
-        string ReceiverName
         datetime CreatedDateTime
     }
     OBDDTCs {
         int OBDDTCId PK
         int OBDVehicleId FK
-        string Code
-        string Description
+        string DTCCode FK
         string DTCType
         bool IsCleared
+        datetime CreatedDateTime
         datetime ClearedDateTime
     }
-
-    UserRoles ||--o{ Users : "has"
-    Users ||--o{ UserSessions : "creates"
-    IPAddresses ||--o{ InvalidLoginAttempts : "logs"
-    OBDVehicles ||--o{ OBDParsedReadings : "records"
-    OBDVehicles ||--o{ OBDRawReadings : "logs"
-    OBDVehicles ||--o{ OBDDTCs : "has"
+    DTCLibrary {
+        string DTCCode PK
+        string ShortDescription
+        string SystemCategory
+        string Severity
+        bool IsGeneric
+    }
           </div>
         </div>
-        <div class="diagram-caption">Figure 5 — Entity Relationship Diagram for VDPDB. Three domain clusters: User/Auth (6 tables), Environmental Sensor (3 tables), OBD-II Vehicle (4 tables).</div>
+        <div class="diagram-caption">Figure 5.3 — Diagnostics domain. OBDDTCs is the associative entity resolving OBDVehicles ↔ DTCLibrary: one standard fault code (e.g. P0301) is defined once yet can be raised by many vehicles, and each vehicle can raise many codes.</div>
       </div>
     </div>
 
@@ -1240,33 +1508,36 @@ sequenceDiagram
         <div class="diagram-body">
           <div class="mermaid">
 flowchart TD
-    A([Start — SerialPort DataReceived Event]) --> B[Read raw string from COM port]
-    B --> C{Contains required\nkeyword prefix?\nDEV: CO: GAS: AIR:}
-    C -->|No| D[Log malformed data\nDiscard line]
-    D --> A
-
-    C -->|Yes| E[Save VDPRawReading to DB\nDataLine, ReceiverName, DateTime]
-    E --> F[VDPDataParser.Parse\nSplit on comma, extract key:value pairs]
-    F --> G{All required fields\npresent & numeric?}
-    G -->|No| H[Log parse error\nSkip parsed write]
-    H --> A
-
-    G -->|Yes| I{DeviceName\nexists in VDPDevices?}
-    I -->|No| J[Auto-register new device\nwith default thresholds\nINSERT VDPDevices]
-    I -->|Yes| K[UPDATE VDPDevices\nLastReceivedMessageDateTime = NOW]
+    A([Start — SerialPort DataReceived]) --> B["Read raw string<br/>from COM port"]
+    B --> C{"Has required prefix?<br/>DEV: CO: GAS: AIR:"}
+    C -->|No| D["Log malformed data<br/>discard line"]
+    C -->|Yes| E["Save VDPRawReading<br/>DataLine + ReceiverName + time"]
+    E --> F["VDPDataParser.Parse<br/>comma split into key:value"]
+    F --> G{"All fields present<br/>&amp; numeric?"}
+    G -->|No| H["Log parse error<br/>skip parsed write"]
+    G -->|Yes| I{"DeviceName exists<br/>in VDPDevices?"}
+    I -->|No| J["Auto-register device<br/>with default thresholds"]
+    I -->|Yes| K["UPDATE VDPDevices<br/>LastReceivedMessage = now"]
     J --> K
+    K --> L["Classify CO / GAS / AIR<br/>vs device thresholds"]
+    L --> M["Classify Noise state<br/>noisy / quiet"]
+    M --> P["INSERT VDPParsedReading<br/>values + statuses + device"]
+    P --> Q["Update WinForms display<br/>green / orange / red"]
+    Q --> R{"Any reading in<br/>Danger status?"}
+    R -->|Yes| S["Trigger alert<br/>log warning event"]
+    R -->|No| Z(["Wait for next message"])
+    D --> Z
+    H --> Z
+    S --> Z
 
-    K --> L[Classify CO status\nNormal / Warning / Danger\nvs device thresholds]
-    L --> M[Classify GAS status]
-    M --> N[Classify AIR status]
-    N --> O[Classify Noise state\nNoisy / Quiet]
-
-    O --> P[INSERT VDPParsedReading\nAll PPM values, statuses, device name]
-    P --> Q[Update WinForms display\nColor-coded: Green/Orange/Red]
-    Q --> R{Any reading in\nDanger status?}
-    R -->|Yes| S[Trigger alert\nLog warning event]
-    S --> A
-    R -->|No| A
+    classDef se fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef proc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    classDef dec fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    classDef err fill:#FBE9E7,stroke:#B23B2E,color:#1A1814;
+    class A,Z se;
+    class B,E,F,J,K,L,M,P,Q,S proc;
+    class C,G,I,R dec;
+    class D,H err;
           </div>
         </div>
         <div class="diagram-caption">Figure 9 — Arduino sensor processing activity from serial reception through VDPDataParser parsing, device auto-registration, threshold classification (Normal/Warning/Danger), and database persistence.</div>
@@ -1288,130 +1559,163 @@ flowchart TD
         <div class="diagram-body">
           <div class="mermaid">
 flowchart TD
-    A([Start — OBD Connection Established]) --> B[Send Mode 09 PID 02\n'0902' to ELM327]
-    B --> C{Valid VIN\nresponse received?\n17 alphanumeric chars}
-    C -->|No / Timeout| D[Display VIN unavailable\nContinue with PID polling only]
-
-    C -->|Yes| E[Parse hex bytes → ASCII VIN string]
-    E --> F{VIN already\nexists in OBDVehicles?}
-    F -->|Yes| G[Load existing vehicle record\nSkip decode, go to image fetch]
-
-    F -->|No| H[Call NHTSA VIN API\nGET /DecodeVin/VIN]
-    H --> I{NHTSA\nresponse OK?}
-    I -->|No| J[Use partial data\nMake/Model = Unknown]
-    I -->|Yes| K[Extract: Make, Model, Year,\nBodyType, Engine, Fuel,\nDrive, Trans, PlantCountry]
-
-    J --> L[INSERT OBDVehicles\nwith available data]
+    A([Start — OBD connection established]) --> B["Send Mode 09 PID 02<br/>'0902' to ELM327"]
+    B --> C{"Valid VIN?<br/>17 alphanumeric chars"}
+    C -->|No / timeout| D["VIN unavailable<br/>continue PID polling only"]
+    C -->|Yes| E["Parse hex bytes<br/>into ASCII VIN"]
+    E --> F{"VIN exists in<br/>OBDVehicles?"}
+    F -->|Yes| G["Load existing record<br/>skip decode"]
+    F -->|No| H["Call NHTSA VIN API<br/>GET /DecodeVin/VIN"]
+    H --> I{"NHTSA response OK?"}
+    I -->|No| J["Use partial data<br/>Make / Model = Unknown"]
+    I -->|Yes| K["Extract Make, Model, Year,<br/>Body, Engine, Fuel, Drive..."]
+    J --> L["INSERT OBDVehicles"]
     K --> L
-
-    L --> M[VINDecoder — Resolve car image]
+    L --> M["VINDecoder<br/>resolve car image"]
     G --> M
-
-    M --> N{Image in\nlocal CarImages\nfolder?}
-    N -->|Yes| O[Load local image file]
-    N -->|No| P[Call Wikipedia API\nSearch Make + Model]
-    P --> Q{Wikipedia\nimage found?}
-    Q -->|Yes| R[Download & cache image]
-    Q -->|No| S[CarSilhouetteRenderer\nGenerate SVG silhouette\nbased on BodyType]
-
-    O --> T[Display in VehicleInfoPanel\nPictureBox]
+    M --> N{"Image in local<br/>CarImages folder?"}
+    N -->|Yes| O["Load local image"]
+    N -->|No| P["Call Wikipedia API<br/>search Make + Model"]
+    P --> Q{"Wikipedia<br/>image found?"}
+    Q -->|Yes| R["Download &amp; cache image"]
+    Q -->|No| S["CarSilhouetteRenderer<br/>generate SVG by BodyType"]
+    O --> T["Show VehicleInfoPanel<br/>VIN + decoded fields"]
     R --> T
     S --> T
+    T --> U["Editable: Plate, Color, Owner"]
+    U --> V([Begin PID polling cycle])
+    D --> V
 
-    T --> U[Show vehicle info card\nVIN, decoded fields, editable:\nPlate, Color, OwnerName]
-    U --> V([Begin PID Polling Cycle])
+    classDef se fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef proc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    classDef dec fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    class A,V se;
+    class B,E,G,H,J,K,L,M,O,P,R,S,T,U proc;
+    class C,F,I,N,Q dec;
           </div>
         </div>
         <div class="diagram-caption">Figure 10 — VIN decoding and registration activity. Image resolution uses a three-tier fallback: local file cache, Wikipedia API, then procedurally generated SVG silhouette via CarSilhouetteRenderer.</div>
       </div>
     </div>
 
-    <!-- DIAGRAM 11 -->
+    <!-- DIAGRAM 11 — USE CASE (ADMINISTRATOR) -->
     <div id="s11" class="section">
       <div class="section-header">
         <span class="section-num">11</span>
-        <span class="section-title">Use Case Diagram</span>
+        <span class="section-title">Use Case Diagram — Administrator</span>
       </div>
-      <p class="section-desc">System use cases organized by actor role — Administrator and Standard User.</p>
+      <p class="section-desc">The combined actor chart was hard to read because two actors fanned out across five domains. The use cases are now split by actor. This first view covers the Administrator; the Standard User follows in 11.1.</p>
       <div class="diagram-card">
         <div class="diagram-card-header">
-          <span class="diagram-card-title">Use Case Diagram — Admin vs User Actor Responsibilities</span>
+          <span class="diagram-card-title">Administrator Use Cases</span>
           <span class="diagram-card-type">flowchart LR</span>
         </div>
         <div class="diagram-body">
           <div class="mermaid">
 flowchart LR
     ADMIN(["&#128100; Administrator"])
-    USER(["&#128100; System User"])
 
-    subgraph AUTH["Authentication"]
-        UC1["Login to System"]
-        UC2["Reset Password via Email"]
-        UC3["Manage User Accounts"]
-        UC4["Assign User Roles"]
+    subgraph AUTH["Authentication &amp; Users"]
+        A1["Login to System"]
+        A2["Manage User Accounts"]
+        A3["Assign User Roles"]
+    end
+    subgraph DEVADMIN["Device Administration"]
+        A4["Manage VDP Sensor Devices"]
+        A5["Configure Device Thresholds"]
+    end
+    subgraph SYSADMIN["System Administration"]
+        A6["Manage IP Block List"]
+        A7["View Session Logs"]
+        A8["Configure System Settings"]
     end
 
-    subgraph ENVMON["Environmental Monitoring"]
-        UC5["View Live Sensor Dashboard"]
-        UC6["Monitor CO / GAS / AIR Readings"]
-        UC7["Configure Device Thresholds"]
-        UC8["Manage VDP Sensor Devices"]
-        UC9["Export Sensor Readings (CSV)"]
-        UC10["View Raw & Parsed Readings Grid"]
-    end
+    ADMIN --> A1
+    ADMIN --> A2
+    ADMIN --> A3
+    ADMIN --> A4
+    ADMIN --> A5
+    ADMIN --> A6
+    ADMIN --> A7
+    ADMIN --> A8
 
-    subgraph OBDDIAG["OBD-II Diagnostics"]
-        UC11["Connect to ELM327 Adapter"]
-        UC12["Connect to OBD Simulator (TCP)"]
-        UC13["View Live OBD Dashboard"]
-        UC14["Register / View Vehicle Details"]
-        UC15["Read & Clear DTCs"]
-        UC16["View Historical OBD Charts"]
-        UC17["Export OBD Readings (CSV)"]
-    end
-
-    subgraph AIDX["AI Diagnostics"]
-        UC18["Submit Diagnostic Query"]
-        UC19["Include OBD Context in Query"]
-        UC20["Include Sensor Context in Query"]
-        UC21["View Quick Summary Widget"]
-    end
-
-    subgraph ADMIN_UC["Administration"]
-        UC22["Manage IP Block List"]
-        UC23["View Session Logs"]
-        UC24["Configure System Settings"]
-    end
-
-    ADMIN --> UC1
-    ADMIN --> UC3
-    ADMIN --> UC4
-    ADMIN --> UC7
-    ADMIN --> UC8
-    ADMIN --> UC22
-    ADMIN --> UC23
-    ADMIN --> UC24
-
-    USER --> UC1
-    USER --> UC2
-    USER --> UC5
-    USER --> UC6
-    USER --> UC9
-    USER --> UC10
-    USER --> UC11
-    USER --> UC12
-    USER --> UC13
-    USER --> UC14
-    USER --> UC15
-    USER --> UC16
-    USER --> UC17
-    USER --> UC18
-    USER --> UC19
-    USER --> UC20
-    USER --> UC21
+    classDef actor fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef uc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    class ADMIN actor;
+    class A1,A2,A3,A4,A5,A6,A7,A8 uc;
           </div>
         </div>
-        <div class="diagram-caption">Figure 11 — Use case diagram showing Administrator and User actors across Authentication, Environmental Monitoring, OBD-II Diagnostics, AI Diagnostics, and Administration domains.</div>
+        <div class="diagram-caption">Figure 11 — Administrator use cases across user management, device administration, and system administration.</div>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 11.1 — USE CASE (STANDARD USER) -->
+    <div id="s11b" class="section">
+      <div class="section-header">
+        <span class="section-num">11.1</span>
+        <span class="section-title">Use Case Diagram — Standard User</span>
+      </div>
+      <p class="section-desc">The Standard User operates the monitoring, diagnostics, and AI features. The dashed &laquo;include&raquo; links show that a diagnostic query automatically pulls in live OBD and sensor context.</p>
+      <div class="diagram-card">
+        <div class="diagram-card-header">
+          <span class="diagram-card-title">Standard User Use Cases</span>
+          <span class="diagram-card-type">flowchart LR</span>
+        </div>
+        <div class="diagram-body">
+          <div class="mermaid">
+flowchart LR
+    USER(["&#128100; Standard User"])
+
+    subgraph ACCESS["Access"]
+        U1["Login to System"]
+        U2["Reset Password via Email"]
+    end
+    subgraph ENVMON["Environmental Monitoring"]
+        U3["View Live Sensor Dashboard"]
+        U4["Monitor CO / GAS / AIR"]
+        U5["View Raw &amp; Parsed Grid"]
+        U6["Export Sensor Readings (CSV)"]
+    end
+    subgraph OBDDIAG["OBD-II Diagnostics"]
+        U7["Connect ELM327 / Simulator"]
+        U8["View Live OBD Dashboard"]
+        U9["Register / View Vehicle"]
+        U10["Read &amp; Clear DTCs"]
+        U11["View Historical Charts"]
+        U12["Export OBD Readings (CSV)"]
+    end
+    subgraph AIDX["AI Diagnostics"]
+        U13["Submit Diagnostic Query"]
+        U14["Include OBD Context"]
+        U15["Include Sensor Context"]
+        U16["View Quick Summary"]
+    end
+
+    USER --> U1
+    USER --> U2
+    USER --> U3
+    USER --> U4
+    USER --> U5
+    USER --> U6
+    USER --> U7
+    USER --> U8
+    USER --> U9
+    USER --> U10
+    USER --> U11
+    USER --> U12
+    USER --> U13
+    USER --> U16
+
+    U13 -.->|&laquo;include&raquo;| U14
+    U13 -.->|&laquo;include&raquo;| U15
+
+    classDef actor fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef uc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    class USER actor;
+    class U1,U2,U3,U4,U5,U6,U7,U8,U9,U10,U11,U12,U13,U14,U15,U16 uc;
+          </div>
+        </div>
+        <div class="diagram-caption">Figure 11.1 — Standard User use cases. U13 (Submit Diagnostic Query) &laquo;include&raquo;s U14 / U15, so every AI query is enriched with the latest OBD and sensor context before it reaches the LLM.</div>
       </div>
     </div>
 
@@ -1431,42 +1735,52 @@ flowchart LR
           <div class="mermaid">
 flowchart TB
     subgraph SHARED["Shared Libraries"]
-        BL["&#9632; VDP.BL\nBusiness Logic\nEntity Models\nEntity Framework 6\nActive Record Pattern"]
-        COMMON["&#9632; VDP.Common\nCrypto Utilities\nNLog Logging\nEmail Service\nKendo Grid Helpers"]
-        SESSION["&#9632; VDP.WebSession\nFormsAuth\nCookie Parsing\nSession Abstraction"]
+        BL["VDP.BL<br/>Business Logic · Entity Models<br/>Entity Framework 6"]
+        COMMON["VDP.Common<br/>Crypto · NLog · Email<br/>Kendo Grid Helpers"]
+        SESSION["VDP.WebSession<br/>FormsAuth · Cookie Parsing"]
     end
 
     subgraph WEB["Web Tier — IIS"]
-        WEBUI["&#9632; VDP.WebUI\nASP.NET MVC 5\nBootstrap 5\nKendo UI Grids\namCharts5\nMapboxGL\nSignalR Hub"]
-        WEBAPI["&#9632; VDP.WebAPI\nASP.NET Web API 2\nREST Endpoints\napi/controller/id"]
+        WEBUI["VDP.WebUI<br/>ASP.NET MVC 5 · Bootstrap 5<br/>Kendo · amCharts5 · Mapbox · SignalR"]
+        WEBAPI["VDP.WebAPI<br/>ASP.NET Web API 2<br/>REST endpoints"]
     end
 
     subgraph DESKTOP["Desktop Tier — .NET Framework"]
-        WIN["&#9632; VDP.WinFormUI\nHardware Connector\nMode 1: Arduino Serial\nMode 2: ELM327 Serial\nMode 3: TCP Simulation\nOBDDashboardPanel\nVehicleInfoPanel\nVINDecoder"]
-        SIM["&#9632; VDP.OBDSimulator\nELM327 TCP Server\n60+ PH Vehicles\nRandom Walk Engine\nDTC Injection"]
-        CON["&#9632; VDP.ConsoleTest\nTesting Utility"]
+        WIN["VDP.WinFormUI<br/>Hardware Connector · 3 modes<br/>OBDDashboard · VehicleInfo · VINDecoder"]
+        SIM["VDP.OBDSimulator<br/>ELM327 TCP Server · 60+ vehicles<br/>Random-walk · DTC injection"]
+        CON["VDP.ConsoleTest<br/>Testing utility"]
     end
 
     subgraph DATA["Data Tier"]
-        DB[("&#9642; SQL Server\nVDPDB\n13 Tables")]
-        EF["Entity Framework 6\nCode First / DB First"]
+        EF["Entity Framework 6<br/>Code First / DB First"]
+        DB[("SQL Server<br/>VDPDB · 16 Tables")]
     end
 
     WEBUI --> BL
-    WEBUI --> COMMON
     WEBUI --> SESSION
     WEBAPI --> BL
-    WEBAPI --> COMMON
     WIN --> BL
-    WIN --> COMMON
-    SIM --> COMMON
     CON --> BL
-    CON --> COMMON
-
     BL --> EF
     EF --> DB
 
-    WIN -.->|"TCP Socket"| SIM
+    BL -.-> COMMON
+    WEBUI -.-> COMMON
+    WEBAPI -.-> COMMON
+    WIN -.-> COMMON
+    SIM -.-> COMMON
+    CON -.-> COMMON
+
+    WIN -.->|TCP socket| SIM
+
+    classDef shared fill:#EAF2ED,stroke:#2D5A3D,color:#1A1814;
+    classDef web fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef desk fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    classDef data fill:#F2F0EC,stroke:#5C5650,color:#1A1814;
+    class BL,COMMON,SESSION shared;
+    class WEBUI,WEBAPI web;
+    class WIN,SIM,CON desk;
+    class DB,EF data;
           </div>
         </div>
         <div class="diagram-caption">Figure 12 — Component diagram. VDP.BL and VDP.Common are shared by all consumers. VDP.WinFormUI communicates with the desktop simulator via TCP socket. Solid arrows indicate compile-time references; dashed arrows indicate runtime TCP connections.</div>
@@ -1489,33 +1803,33 @@ flowchart TB
           <div class="mermaid">
 flowchart TB
     subgraph HW_NODE["Hardware Nodes"]
-        ARD_NODE["&#9642; Arduino Microcontroller\n&#9675; MQ-7 CO Sensor\n&#9675; MQ-9 Gas Sensor\n&#9675; MQ-135 Air Sensor\n&#9675; Sound Level Sensor\nProtocol: Serial UART 9600 baud"]
-        ELM_NODE["&#9642; ELM327 OBD-II Adapter\n&#9675; Bluetooth / Serial COM\n&#9675; ISO 15765-4 CAN\nConnects to vehicle OBD-II port"]
+        ARD_NODE["Arduino Microcontroller<br/>MQ-7 CO · MQ-9 Gas · MQ-135 Air<br/>Sound sensor · Serial UART 9600"]
+        ELM_NODE["ELM327 OBD-II Adapter<br/>Bluetooth / Serial COM<br/>ISO 15765-4 CAN"]
     end
 
     subgraph DESKTOP_NODE["Desktop PC — Windows"]
-        WIN_ENV["&#9642; .NET Framework Runtime\n&#9675; VDP.WinFormUI.exe\n&#9675; SerialPort listener\n&#9675; TCP client (mode 3)"]
-        SIM_ENV["&#9642; .NET Framework Runtime\n&#9675; VDP.OBDSimulator.exe\n&#9675; TCP server :35000\n&#9675; localhost binding"]
-        AI_ENV["&#9642; CodeProject.AI Server\n&#9675; LlamaChat Module\n&#9675; HTTP :32168\n&#9675; Local inference only"]
+        WIN_ENV["VDP.WinFormUI.exe<br/>.NET runtime · SerialPort listener<br/>TCP client (mode 3)"]
+        SIM_ENV["VDP.OBDSimulator.exe<br/>TCP server :35000<br/>localhost binding"]
+        AI_ENV["CodeProject.AI Server<br/>LlamaChat · HTTP :32168<br/>local inference only"]
     end
 
     subgraph SERVER_NODE["Application Server — Windows IIS"]
-        IIS["&#9642; IIS Web Server\n&#9675; VDP.WebUI (MVC 5)\n&#9675; VDP.WebAPI (Web API 2)\n&#9675; SignalR Hub\nPort 80 / 443"]
-        SQLSRV["&#9642; SQL Server Instance\n&#9675; VDPDB Database\n&#9675; 13 Tables\nNamed instance or LocalDB"]
+        IIS["IIS Web Server<br/>VDP.WebUI (MVC 5) · VDP.WebAPI<br/>SignalR Hub · port 80 / 443"]
+        SQLSRV["SQL Server Instance<br/>VDPDB · 16 Tables<br/>named instance or LocalDB"]
     end
 
     subgraph CLIENT_NODE["Client Browser"]
-        BROWSER["&#9642; Web Browser\n&#9675; Bootstrap 5 + Kendo UI\n&#9675; amCharts5 + MapboxGL\n&#9675; SignalR WebSocket"]
+        BROWSER["Web Browser<br/>Bootstrap 5 · Kendo UI<br/>amCharts5 · MapboxGL · SignalR"]
     end
 
     subgraph EXT_NODE["External Services"]
-        NHTSA_SVC["&#9642; NHTSA VIN API\nvpic.nhtsa.dot.gov\nHTTPS REST"]
-        WIKI_SVC["&#9642; Wikipedia API\nHTTPS REST\nCar images"]
+        NHTSA_SVC["NHTSA VIN API<br/>vpic.nhtsa.dot.gov · HTTPS"]
+        WIKI_SVC["Wikipedia API<br/>HTTPS · car images"]
     end
 
-    ARD_NODE -->|"Serial COM\n9600 baud"| WIN_ENV
-    ELM_NODE -->|"Bluetooth\nSerial COM"| WIN_ENV
-    SIM_ENV -->|"TCP :35000\nlocalhost"| WIN_ENV
+    ARD_NODE -->|"Serial COM 9600"| WIN_ENV
+    ELM_NODE -->|"Bluetooth / COM"| WIN_ENV
+    SIM_ENV -->|"TCP :35000"| WIN_ENV
 
     WIN_ENV -->|"SQL / EF6"| SQLSRV
     IIS -->|"SQL / EF6"| SQLSRV
@@ -1523,69 +1837,129 @@ flowchart TB
     WIN_ENV -->|"HTTPS"| NHTSA_SVC
     WIN_ENV -->|"HTTPS"| WIKI_SVC
 
-    BROWSER -->|"HTTP/HTTPS\nWebSocket"| IIS
+    BROWSER -->|"HTTP/S · WebSocket"| IIS
+
+    classDef hw fill:#EAF2ED,stroke:#2D5A3D,color:#1A1814;
+    classDef desk fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    classDef srv fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef data fill:#F2F0EC,stroke:#5C5650,color:#1A1814;
+    classDef ext fill:#FFFFFF,stroke:#8C867E,color:#1A1814;
+    class ARD_NODE,ELM_NODE hw;
+    class WIN_ENV,SIM_ENV,AI_ENV desk;
+    class IIS srv;
+    class SQLSRV data;
+    class BROWSER,NHTSA_SVC,WIKI_SVC ext;
           </div>
         </div>
         <div class="diagram-caption">Figure 13 — Physical deployment topology. The desktop PC hosts three runtimes concurrently: VDP.WinFormUI, VDP.OBDSimulator, and CodeProject.AI. The IIS server and SQL Server may share the same machine in a local deployment.</div>
       </div>
     </div>
 
-    <!-- DIAGRAM 14 -->
+    <!-- DIAGRAM 14 — OBD-II POLLING CYCLE (LOOP OVERVIEW) -->
     <div id="s14" class="section">
       <div class="section-header">
         <span class="section-num">14</span>
-        <span class="section-title">Flowchart — Complete OBD-II Polling Cycle</span>
+        <span class="section-title">Flowchart — OBD-II Polling Cycle (Overview)</span>
       </div>
-      <p class="section-desc">Detailed flowchart of the complete ELM327 polling loop: initialization guard, 17-PID sequence, response parsing formula application, storage, dashboard update, and cycle repeat.</p>
+      <p class="section-desc">The original chart stacked all 17 PID polls into one column, which was hard to follow. It is now split into (a) this high-level control loop and (b) a per-PID micro-cycle plus a PID / formula reference table in 14.1.</p>
       <div class="diagram-card">
         <div class="diagram-card-header">
-          <span class="diagram-card-title">OBD-II Polling Cycle — Init → Poll → Parse → Save → Display → Repeat</span>
+          <span class="diagram-card-title">Polling Loop — Init → Poll → Parse → Save → Display → Repeat</span>
           <span class="diagram-card-type">flowchart TD</span>
         </div>
         <div class="diagram-body">
           <div class="mermaid">
 flowchart TD
-    A([Start]) --> B{ELM327\nInitialized?}
-    B -->|No| C[Send AT commands\nATZ ATE0 ATL0\nATSP0 ATH0 ATAT1]
-    C --> D{All AT commands\nreturned OK?}
-    D -->|No| E[Display error\nRetry or abort]
-    D -->|Yes| F[Mark as initialized\nBegin VIN retrieval]
-    F --> G[Mode 09 PID 02 → VIN decode]
-    G --> H[Vehicle registered in DB]
+    A([Start]) --> B{ELM327<br/>initialized?}
+    B -->|No| C["Send AT init sequence<br/>ATZ · ATE0 · ATL0<br/>ATSP0 · ATH0 · ATAT1"]
+    C --> D{All AT commands<br/>returned OK?}
+    D -->|No| E["Display error<br/>retry or abort"]
+    D -->|Yes| F["Retrieve VIN — Mode 09 PID 02<br/>register vehicle in DB"]
+    F --> G["Start 2-second poll timer"]
+    B -->|Yes| G
 
-    B -->|Yes| I[Start poll timer\n2 second interval]
-    H --> I
+    G --> H["Poll all 17 PIDs in sequence<br/>see 14.1 for the PID list"]
+    H --> I["Save OBDRawReading<br/>command + hex response per PID"]
+    I --> J["Parse responses &amp;<br/>apply conversion formulas"]
+    J --> K["INSERT OBDParsedReading<br/>17 metrics + OBDVehicleId + time"]
+    K --> L["Update dashboard<br/>4 charts · 12 metric cards"]
+    L --> M{CEL on or monitors<br/>incomplete?}
+    M -->|Yes| N["Trigger DTC read<br/>Mode 03 / 07 / 0A — see §15"]
+    M -->|No| O["Wait 2 seconds"]
+    N --> O
+    O --> G
 
-    I --> J["Poll PID 010C → RPM\nFormula: ((A×256)+B)/4"]
-    J --> K["Poll PID 010D → Speed\nFormula: A km/h"]
-    K --> L["Poll PID 0104 → Engine Load\nFormula: A×100/255 %"]
-    L --> M["Poll PID 0105 → Coolant Temp\nFormula: A − 40 °C"]
-    M --> N["Poll PID 010F → Intake Air\nFormula: A − 40 °C"]
-    N --> O["Poll PID 010E → Timing Advance\nFormula: A/2 − 64 °"]
-    O --> P["Poll PID 0111 → Throttle\nFormula: A×100/255 %"]
-    P --> Q["Poll PID 010B → MAP Sensor\nFormula: A kPa"]
-    Q --> R["Poll PID 0110 → MAF\nFormula: ((A×256)+B)/100 g/s"]
-    R --> S["Poll PID 0106/0107 → STFT/LTFT\nFormula: (A−128)×100/128 %"]
-    S --> T["Poll PID 0103 → Fuel System Status"]
-    T --> U["Poll PID 0114 → O2 Sensor Voltage\nFormula: A/200 V"]
-    U --> V["Poll PID 0142 → Battery Voltage\nFormula: ((A×256)+B)/1000 V"]
-    V --> W["Poll PID 011C → OBD Standard"]
-    W --> X["Poll PID 011F → Run Time\nFormula: (A×256)+B seconds"]
-    X --> Y["Poll PID 0101 → Monitor Status / CEL bit"]
-
-    Y --> Z[For each PID response:\nSave OBDRawReading\ncommand + hex response]
-    Z --> AA[Parse all responses\nApply conversion formulas]
-    AA --> AB[INSERT OBDParsedReading\nAll 17 metric values\n+ OBDVehicleId + DateTime]
-    AB --> AC[Update OBDDashboardPanel\n4 SplineArea charts\n12 metric cards]
-    AC --> AD{Check CEL /\nMonitor Status\nbyte flags}
-    AD -->|"CEL ON or monitors incomplete"| AE[Trigger DTC read\nMode 03/07/0A]
-    AD -->|"All clear"| AF[Wait 2 seconds]
-    AE --> AF
-    AF --> I
+    classDef se fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef proc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    classDef dec fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    classDef err fill:#FBE9E7,stroke:#B23B2E,color:#1A1814;
+    class A se;
+    class C,F,G,H,I,J,K,L,N,O proc;
+    class B,D,M dec;
+    class E err;
           </div>
         </div>
-        <div class="diagram-caption">Figure 14 — Complete OBD-II polling cycle. Each of the 17 PIDs is polled sequentially, stored as a raw reading, parsed using the OBD-II standard conversion formula, and persisted as a parsed reading before the dashboard is updated.</div>
+        <div class="diagram-caption">Figure 14 — High-level polling loop. The 17 individual PID polls are collapsed into a single step (H) and detailed separately in 14.1 so the control flow stays readable.</div>
       </div>
+    </div>
+
+    <!-- DIAGRAM 14.1 — PER-PID MICRO-CYCLE + PID REFERENCE -->
+    <div id="s14b" class="section">
+      <div class="section-header">
+        <span class="section-num">14.1</span>
+        <span class="section-title">OBD-II PID Micro-Cycle &amp; Reference</span>
+      </div>
+      <p class="section-desc">Step H of the polling loop repeats the request / response micro-cycle below once per PID. The table lists every polled PID with its OBD-II standard conversion formula (A and B are the first and second data bytes returned by the ECU).</p>
+      <div class="diagram-card">
+        <div class="diagram-card-header">
+          <span class="diagram-card-title">Per-PID Request / Response Micro-Cycle</span>
+          <span class="diagram-card-type">flowchart LR</span>
+        </div>
+        <div class="diagram-body">
+          <div class="mermaid">
+flowchart LR
+    S(["For each of<br/>the 17 PIDs"]) --> Q["Send PID command<br/>e.g. 010C"]
+    Q --> R["Read ELM327<br/>hex response"]
+    R --> V{Valid<br/>response?}
+    V -->|No| SK["Skip / retry"]
+    V -->|Yes| RAW["Store OBDRawReading"]
+    RAW --> CONV["Apply conversion<br/>formula (see table)"]
+    CONV --> ACC["Accumulate parsed metric"]
+    SK --> S
+    ACC --> S
+
+    classDef se fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef proc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    classDef dec fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    class S se;
+    class Q,R,RAW,CONV,ACC,SK proc;
+    class V dec;
+          </div>
+        </div>
+        <div class="diagram-caption">Figure 14.1 — The micro-cycle executed for each PID before the loop moves on to persistence and display.</div>
+      </div>
+      <table>
+        <thead><tr><th>PID</th><th>Metric</th><th>Conversion Formula</th><th>Unit</th></tr></thead>
+        <tbody>
+          <tr><td><code>010C</code></td><td>Engine RPM</td><td><code>((A×256)+B)/4</code></td><td>rpm</td></tr>
+          <tr><td><code>010D</code></td><td>Vehicle Speed</td><td><code>A</code></td><td>km/h</td></tr>
+          <tr><td><code>0104</code></td><td>Engine Load</td><td><code>A×100/255</code></td><td>%</td></tr>
+          <tr><td><code>0105</code></td><td>Coolant Temperature</td><td><code>A − 40</code></td><td>°C</td></tr>
+          <tr><td><code>010F</code></td><td>Intake Air Temperature</td><td><code>A − 40</code></td><td>°C</td></tr>
+          <tr><td><code>010E</code></td><td>Timing Advance</td><td><code>A/2 − 64</code></td><td>°</td></tr>
+          <tr><td><code>0111</code></td><td>Throttle Position</td><td><code>A×100/255</code></td><td>%</td></tr>
+          <tr><td><code>010B</code></td><td>MAP — Manifold Pressure</td><td><code>A</code></td><td>kPa</td></tr>
+          <tr><td><code>0110</code></td><td>MAF — Mass Air Flow</td><td><code>((A×256)+B)/100</code></td><td>g/s</td></tr>
+          <tr><td><code>0106</code></td><td>Short-Term Fuel Trim</td><td><code>(A−128)×100/128</code></td><td>%</td></tr>
+          <tr><td><code>0107</code></td><td>Long-Term Fuel Trim</td><td><code>(A−128)×100/128</code></td><td>%</td></tr>
+          <tr><td><code>0103</code></td><td>Fuel System Status</td><td><code>bit-encoded</code></td><td>—</td></tr>
+          <tr><td><code>0114</code></td><td>O2 Sensor Voltage</td><td><code>A/200</code></td><td>V</td></tr>
+          <tr><td><code>0142</code></td><td>Control Module Voltage</td><td><code>((A×256)+B)/1000</code></td><td>V</td></tr>
+          <tr><td><code>011C</code></td><td>OBD Standard</td><td><code>bit-encoded</code></td><td>—</td></tr>
+          <tr><td><code>011F</code></td><td>Run Time Since Start</td><td><code>(A×256)+B</code></td><td>s</td></tr>
+          <tr><td><code>0101</code></td><td>Monitor Status / CEL</td><td><code>bit flags</code></td><td>—</td></tr>
+        </tbody>
+      </table>
     </div>
 
     <!-- DIAGRAM 15 -->
@@ -1603,151 +1977,236 @@ flowchart TD
         <div class="diagram-body">
           <div class="mermaid">
 flowchart TD
-    A([Start — DTC Read Triggered]) --> B[Send Mode 03\nStored DTCs]
-    B --> C{Response\ncontains DTC\nframes?}
-    C -->|No / 43 00| D[No stored DTCs — mark clear]
-    C -->|Yes| E[Parse DTC frames\nExtract 5-char codes\nP/B/C/U prefix decode]
-    E --> F[For each DTC:\nCheck if exists in OBDDTCs]
-    F --> G{DTC already\nrecorded?}
-    G -->|Yes| H[Update DTCType = Stored\nKeep existing record]
-    G -->|No| I[INSERT OBDDTCs\nCode, Description, DTCType=Stored\nIsCleared=false]
+    A([Start — DTC read triggered]) --> B["Send Mode 03<br/>stored DTCs"]
+    B --> C{"DTC frames<br/>returned?"}
+    C -->|No / 43 00| D["No stored DTCs"]
+    C -->|Yes| E["Parse frames<br/>decode P/B/C/U codes"]
+    E --> F{"DTC already<br/>in OBDDTCs?"}
+    F -->|Yes| H["Update DTCType = Stored"]
+    F -->|No| I["INSERT OBDDTCs<br/>code + Stored + not cleared"]
 
-    D --> J[Send Mode 07\nPending DTCs]
+    D --> J["Send Mode 07<br/>pending DTCs"]
     H --> J
     I --> J
 
-    J --> K{Pending DTC\nframes present?}
-    K -->|Yes| L[Parse & upsert\nDTCType = Pending]
-    K -->|No| M[Send Mode 0A\nPermanent DTCs]
+    J --> K{"Pending frames?"}
+    K -->|Yes| L["Parse &amp; upsert<br/>DTCType = Pending"]
+    K -->|No| M["Send Mode 0A<br/>permanent DTCs"]
     L --> M
 
-    M --> N{Permanent DTC\nframes present?}
-    N -->|Yes| O[Parse & upsert\nDTCType = Permanent]
-    N -->|No| P[Display DTC list\nin web dashboard\nand WinForms panel]
+    M --> N{"Permanent frames?"}
+    N -->|Yes| O["Parse &amp; upsert<br/>DTCType = Permanent"]
+    N -->|No| P["Display DTC list<br/>web + WinForms"]
     O --> P
 
-    P --> Q{User requests\nDTC clear?}
+    P --> Q{"User requests<br/>clear?"}
     Q -->|No| R([End — DTCs stored])
-    Q -->|Yes| S[Show confirmation dialog\nWarn: clears all stored codes]
-    S --> T{User confirmed\nclear?}
+    Q -->|Yes| S["Confirm dialog<br/>warns: clears all codes"]
+    S --> T{"Confirmed?"}
     T -->|No| R
-    T -->|Yes| U[Send Mode 04\nClear Diagnostic Information]
-    U --> V{ELM327 returns\n'44' OK response?}
-    V -->|No| W[Display clear failure\nLog error]
+    T -->|Yes| U["Send Mode 04<br/>clear diagnostic info"]
+    U --> V{"ELM327 returns<br/>'44' OK?"}
+    V -->|No| W["Display clear failure<br/>log error"]
     W --> R
-    V -->|Yes| X[UPDATE OBDDTCs\nIsCleared = true\nClearedDateTime = NOW\nWHERE OBDVehicleId AND IsCleared = false]
-    X --> Y[Re-read DTCs via Mode 03\nVerify clear successful]
+    V -->|Yes| X["UPDATE OBDDTCs<br/>IsCleared = true + timestamp"]
+    X --> Y["Re-read via Mode 03<br/>verify cleared"]
     Y --> P
+
+    classDef se fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef proc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    classDef dec fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    classDef err fill:#FBE9E7,stroke:#B23B2E,color:#1A1814;
+    class A,R se;
+    class B,D,E,H,I,J,L,M,O,P,S,U,X,Y proc;
+    class C,F,K,N,Q,T,V dec;
+    class W err;
           </div>
         </div>
         <div class="diagram-caption">Figure 15 — DTC read/clear process. Three OBD-II modes are queried sequentially (Mode 03 stored, Mode 07 pending, Mode 0A permanent). The Mode 04 clear requires explicit user confirmation and updates IsCleared/ClearedDateTime on all related OBDDTCs records.</div>
       </div>
     </div>
 
-    <!-- DIAGRAM 16 -->
+    <!-- DIAGRAM 16 — SENSOR DATA PIPELINE (OVERVIEW) -->
     <div id="s16" class="section">
       <div class="section-header">
         <span class="section-num">16</span>
-        <span class="section-title">Flowchart — Sensor Data Pipeline</span>
+        <span class="section-title">Flowchart — Sensor Data Pipeline (Overview)</span>
       </div>
-      <p class="section-desc">Complete pipeline from raw serial input through validation, parsing, per-sensor threshold classification, dual-write persistence (raw + parsed), and web dashboard display.</p>
+      <p class="section-desc">The pipeline previously repeated the same three-way threshold test for CO, then GAS, then AIR, which made the chart dense. The repeated logic is now factored out into 16.1. This overview shows the end-to-end flow from serial input to web display.</p>
       <div class="diagram-card">
         <div class="diagram-card-header">
-          <span class="diagram-card-title">Sensor Data Pipeline — Raw Serial → Web Display</span>
+          <span class="diagram-card-title">Pipeline — Raw Serial → Dual-Write → Web Display</span>
           <span class="diagram-card-type">flowchart TD</span>
         </div>
         <div class="diagram-body">
           <div class="mermaid">
 flowchart TD
-    A([Arduino Serial Output]) --> B["Raw string received\nDEV:VDP001,CO:4.0,GAS:2.3,\nAIR:230.7,NOISE:923,NS:noisy,\nCOS:normal,GASS:normal,AIRS:normal"]
-    B --> C[SerialPort.DataReceived event\nVDP.WinFormUI]
-    C --> D[Trim whitespace\nCheck non-empty]
-    D --> E{Contains 'DEV:'\nprefix?}
-    E -->|No| F[Discard — not VDP format]
-    F --> A
-    E -->|Yes| G[INSERT VDPRawReadings\nDataLine, ReceiverName, DateTime]
+    A(["Arduino serial output<br/>DEV:VDP001,CO:4.0,GAS:2.3..."]) --> C["SerialPort.DataReceived<br/>VDP.WinFormUI"]
+    C --> D["Trim &amp; check non-empty"]
+    D --> E{Starts with<br/>'DEV:' ?}
+    E -->|No| F["Discard —<br/>not VDP format"]
+    E -->|Yes| G["INSERT VDPRawReading<br/>DataLine + ReceiverName + time"]
+    G --> H["VDPDataParser.Parse<br/>comma split into key:value map"]
+    H --> I{CO / GAS / AIR<br/>numeric?}
+    I -->|No| J["Log parse failure<br/>skip parsed insert"]
+    I -->|Yes| K["Classify each sensor against<br/>its device thresholds — see 16.1"]
+    K --> O["INSERT VDPParsedReading<br/>values + statuses + device name"]
+    O --> P["UPDATE VDPDevices<br/>LastReceivedMessage = now"]
+    P --> Q["WinForms color-coded panel"]
+    Q --> R["Web dashboard poll<br/>GET /VDPMonitoring/LiveData"]
+    R --> U["Render amCharts5<br/>CO / GAS / AIR time-series"]
+    U --> V{Any Danger<br/>status?}
+    V -->|Yes| W(["Show alert banner"])
+    V -->|No| X(["Normal green display"])
 
-    G --> H[VDPDataParser.Parse\nSplit by comma delimiter\nBuild key:value dictionary]
-    H --> I{All fields valid?\nCO/GAS/AIR are\nnumeric doubles?}
-    I -->|No| J[Log parse failure\nSkip parsed insert]
-    J --> A
-
-    I -->|Yes| K[Lookup device thresholds\nfrom VDPDevices table]
-    K --> L{CO value\nvs thresholds}
-    L -->|"< Warning limit"| L1["COStatus = Normal\nDisplay: Green"]
-    L -->|"Warning ≤ CO < Danger"| L2["COStatus = Warning\nDisplay: Orange"]
-    L -->|">= Danger limit"| L3["COStatus = Danger\nDisplay: Red"]
-
-    L1 --> M{GAS value\nvs thresholds}
-    L2 --> M
-    L3 --> M
-
-    M -->|"< 1000 PPM"| M1["GasStatus = Normal"]
-    M -->|"1000–5000 PPM"| M2["GasStatus = Warning"]
-    M -->|"> 5000 PPM"| M3["GasStatus = Danger"]
-
-    M1 --> N{AIR value\nvs thresholds}
-    M2 --> N
-    M3 --> N
-
-    N -->|"< 200 PPM"| N1["AirStatus = Normal"]
-    N -->|"200–400 PPM"| N2["AirStatus = Warning"]
-    N -->|"> 400 PPM"| N3["AirStatus = Danger"]
-
-    N1 --> O[INSERT VDPParsedReadings\nAll values, statuses, device name]
-    N2 --> O
-    N3 --> O
-
-    O --> P[UPDATE VDPDevices\nLastReceivedMessageDateTime = NOW]
-    P --> Q[WinForms UI update\nColor-coded label panel\nReal-time values]
-    Q --> R{Web Dashboard\npoll interval}
-    R --> S[VDP.WebUI polls\nGET /VDPMonitoring/LiveData]
-    S --> T[BL query: latest VDPParsedReadings\nper active device]
-    T --> U[Render amCharts5\nTime-series graphs\nCO / GAS / AIR over time]
-    U --> V{Any Danger\nstatus active?}
-    V -->|Yes| W[Show alert banner\nDashboard alert list]
-    V -->|No| X[Normal display\nGreen status indicators]
-    W --> A
-    X --> A
+    classDef se fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef proc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    classDef dec fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    classDef err fill:#FBE9E7,stroke:#B23B2E,color:#1A1814;
+    class A,W,X se;
+    class C,D,G,H,K,O,P,Q,R,U proc;
+    class E,I,V dec;
+    class F,J err;
           </div>
         </div>
-        <div class="diagram-caption">Figure 16 — Sensor data pipeline. Each incoming Arduino string triggers a dual-write (raw + parsed), per-sensor threshold classification against device-configured limits, color-coded WinForms display, and asynchronous web dashboard update via polling.</div>
+        <div class="diagram-caption">Figure 16 — End-to-end sensor pipeline. The per-sensor classification (step K) is detailed in 16.1; every accepted message performs a dual-write (raw + parsed) before the WinForms and web views refresh.</div>
       </div>
+    </div>
+
+    <!-- DIAGRAM 16.1 — THRESHOLD CLASSIFICATION DETAIL -->
+    <div id="s16b" class="section">
+      <div class="section-header">
+        <span class="section-num">16.1</span>
+        <span class="section-title">Sensor Threshold Classification</span>
+      </div>
+      <p class="section-desc">Step K applies the same rule to each sensor (CO, GAS, AIR): compare the reading against that sensor's per-device Warning and Danger limits stored in VDPDevices. The single decision tree below replaces the three repeated branches; the table lists the actual limits.</p>
+      <div class="diagram-card">
+        <div class="diagram-card-header">
+          <span class="diagram-card-title">Per-Sensor Classification Rule</span>
+          <span class="diagram-card-type">flowchart TD</span>
+        </div>
+        <div class="diagram-body">
+          <div class="mermaid">
+flowchart TD
+    K(["Parsed value<br/>for one sensor"]) --> D1{value &lt;<br/>Warning limit?}
+    D1 -->|Yes| N["Status = Normal<br/>green"]
+    D1 -->|No| D2{value &lt;<br/>Danger limit?}
+    D2 -->|Yes| WN["Status = Warning<br/>orange"]
+    D2 -->|No| DG["Status = Danger<br/>red"]
+    N --> R["Set COStatus /<br/>GasStatus / AirStatus"]
+    WN --> R
+    DG --> R
+
+    classDef se fill:#E8EFF8,stroke:#1B4F8A,color:#1A1814;
+    classDef proc fill:#FFFFFF,stroke:#5C5650,color:#1A1814;
+    classDef dec fill:#FFF8E6,stroke:#7A4F00,color:#1A1814;
+    class K se;
+    class N,WN,DG,R proc;
+    class D1,D2 dec;
+          </div>
+        </div>
+        <div class="diagram-caption">Figure 16.1 — One reusable classification rule applied to all three gas sensors. Because the limits live in VDPDevices, each device can be tuned independently.</div>
+      </div>
+      <table>
+        <thead><tr><th>Sensor</th><th>Normal</th><th>Warning</th><th>Danger</th><th>Default limits (VDP001)</th></tr></thead>
+        <tbody>
+          <tr><td>CO (ppm)</td><td><code>v &lt; COWarningLimit</code></td><td><code>Warning ≤ v &lt; Danger</code></td><td><code>v ≥ CODangerLimit</code></td><td>50 / 200</td></tr>
+          <tr><td>GAS (ppm)</td><td><code>v &lt; GasWarningLimit</code></td><td><code>Warning ≤ v &lt; Danger</code></td><td><code>v ≥ GasDangerLimit</code></td><td>1000 / 5000</td></tr>
+          <tr><td>AIR (ppm)</td><td><code>v &lt; AirWarningLimit</code></td><td><code>Warning ≤ v &lt; Danger</code></td><td><code>v ≥ AirDangerLimit</code></td><td>400 / 1000</td></tr>
+        </tbody>
+      </table>
     </div>
 
     <!-- FOOTER -->
     <div class="doc-footer" style="margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;">
       <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">VDP OBD-II — Technical Documentation</div>
-      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">16 Mermaid Diagrams — All Rights Reserved</div>
+      <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">22 Mermaid Diagrams — All Rights Reserved</div>
     </div>
 
   </div><!-- /content -->
 </div><!-- /main -->
 
 <script>
-  mermaid.initialize({
-    startOnLoad: true,
-    theme: 'default',
-    themeVariables: {
-      primaryColor: '#E8EFF8',
-      primaryTextColor: '#1A1814',
-      primaryBorderColor: '#1B4F8A',
-      lineColor: '#5C5650',
-      secondaryColor: '#F2F0EC',
-      tertiaryColor: '#EAF2ED',
-      background: '#FFFFFF',
-      mainBkg: '#E8EFF8',
-      nodeBorder: '#1B4F8A',
-      clusterBkg: '#F8F7F4',
-      clusterBorder: '#C8C0B5',
-      edgeLabelBackground: '#FFFFFF',
-      fontFamily: 'IBM Plex Sans, sans-serif',
-      fontSize: '13px'
-    },
-    flowchart: { curve: 'basis', htmlLabels: true },
-    sequence: { actorMargin: 80, messageMargin: 40 },
-    er: { diagramPadding: 20 }
-  });
+  // ---------- Mermaid theme-aware rendering ----------
+  const mermaidNodes = Array.prototype.slice.call(document.querySelectorAll('.mermaid'));
+  // Capture each diagram's source BEFORE Mermaid replaces it with an SVG.
+  const mermaidSources = mermaidNodes.map(function (n) { return n.innerHTML; });
+
+  // classDef colours are hard-coded in the diagram source, so swap them for
+  // dark equivalents when rendering the dark theme.
+  const DARK_COLOR_MAP = [
+    ['#E8EFF8', '#17293f'], ['#EAF2ED', '#16301f'], ['#FFF8E6', '#33290f'],
+    ['#F2F0EC', '#262421'], ['#FFFFFF', '#201e1b'], ['#FBE9E7', '#3a201c'],
+    ['#1B4F8A', '#5b9bd6'], ['#2D5A3D', '#6cc08a'], ['#7A4F00', '#d0a552'],
+    ['#5C5650', '#9a938a'], ['#8C867E', '#9a938a'], ['#B23B2E', '#e07a6b'],
+    ['#1A1814', '#ece9e3']
+  ];
+  function toDarkSource(src) {
+    var s = src;
+    for (var i = 0; i < DARK_COLOR_MAP.length; i++) {
+      s = s.split(DARK_COLOR_MAP[i][0]).join(DARK_COLOR_MAP[i][1]);
+    }
+    return s;
+  }
+
+  const LIGHT_VARS = {
+    primaryColor: '#E8EFF8', primaryTextColor: '#1A1814', primaryBorderColor: '#1B4F8A',
+    lineColor: '#5C5650', secondaryColor: '#F2F0EC', tertiaryColor: '#EAF2ED',
+    background: '#FFFFFF', mainBkg: '#E8EFF8', nodeBorder: '#1B4F8A',
+    clusterBkg: '#F4F2EE', clusterBorder: '#C8C0B5', titleColor: '#1A1814',
+    edgeLabelBackground: '#FFFFFF', textColor: '#1A1814',
+    actorBkg: '#E8EFF8', actorBorder: '#1B4F8A', actorTextColor: '#1A1814', actorLineColor: '#5C5650',
+    signalColor: '#5C5650', signalTextColor: '#1A1814',
+    noteBkgColor: '#FFF8E6', noteTextColor: '#1A1814', noteBorderColor: '#7A4F00',
+    labelBoxBkgColor: '#E8EFF8', labelBoxBorderColor: '#1B4F8A', labelTextColor: '#1A1814', loopTextColor: '#1A1814',
+    attributeBackgroundColorOdd: '#FFFFFF', attributeBackgroundColorEven: '#F4F2EE',
+    fontFamily: 'IBM Plex Sans, sans-serif', fontSize: '13px'
+  };
+  const DARK_VARS = {
+    primaryColor: '#17293F', primaryTextColor: '#ECE9E3', primaryBorderColor: '#5B9BD6',
+    lineColor: '#9A938A', secondaryColor: '#232019', tertiaryColor: '#16301F',
+    background: '#1C1A16', mainBkg: '#17293F', nodeBorder: '#5B9BD6',
+    clusterBkg: '#201E1A', clusterBorder: '#4A443B', titleColor: '#ECE9E3',
+    edgeLabelBackground: '#1C1A16', textColor: '#ECE9E3',
+    actorBkg: '#17293F', actorBorder: '#5B9BD6', actorTextColor: '#ECE9E3', actorLineColor: '#9A938A',
+    signalColor: '#B8B2A8', signalTextColor: '#ECE9E3',
+    noteBkgColor: '#33290F', noteTextColor: '#ECE9E3', noteBorderColor: '#D0A552',
+    labelBoxBkgColor: '#17293F', labelBoxBorderColor: '#5B9BD6', labelTextColor: '#ECE9E3', loopTextColor: '#ECE9E3',
+    attributeBackgroundColorOdd: '#1C1A16', attributeBackgroundColorEven: '#232019',
+    fontFamily: 'IBM Plex Sans, sans-serif', fontSize: '13px'
+  };
+
+  function renderMermaid() {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: dark ? DARK_VARS : LIGHT_VARS,
+      flowchart: { curve: 'basis', htmlLabels: true, useMaxWidth: true },
+      sequence: { actorMargin: 80, messageMargin: 40, useMaxWidth: true },
+      er: { diagramPadding: 20, useMaxWidth: true }
+    });
+    mermaidNodes.forEach(function (n, i) {
+      n.removeAttribute('data-processed');
+      n.innerHTML = dark ? toDarkSource(mermaidSources[i]) : mermaidSources[i];
+    });
+    try {
+      var p = mermaid.run({ nodes: mermaidNodes });
+      if (p && typeof p.catch === 'function') p.catch(function (e) { console.error(e); });
+    } catch (e) { console.error(e); }
+  }
+  renderMermaid();
+
+  // ---------- Theme toggle ----------
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle) {
+    themeToggle.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('vdp-theme', next); } catch (e) {}
+      renderMermaid();
+    });
+  }
 
   // Highlight active nav item on scroll
   const sections = document.querySelectorAll('.section[id]');
